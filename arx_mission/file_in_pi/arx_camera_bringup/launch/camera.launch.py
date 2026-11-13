@@ -80,12 +80,14 @@ ARX: three changes, all measured against this camera.
    Every HSV threshold tuned afterwards is only valid under these numbers,
    so they are the defaults rather than something to remember to type:
 
-       exposure_us 30000   gain 9.0   colour_gains [1.57, 1.51]
+       exposure_us 8333    gain 3.0   colour_gains [1.63, 1.25]
        awb false           sharpness 0.0
 
-   Measured with calibrate_ui/roi_probe.py on white paper lying flat on the
-   mat under the ceiling lights: max 187-200, B/G/R 180/176/178. The room
-   is dim, hence the gain. Another room needs them measured again
+   Measured 2026-11-13 at the venue (EXCO Daegu, Hall 2) with
+   calibrate_ui/roi_probe.py on white paper lying flat on the mat: max
+   206-209, B/G/R 205/203/203. Korea's mains is 60 Hz, so the exposure is
+   one 8.33 ms flicker period. The practice room's were 30000 / 9.0 /
+   [1.57, 1.51]. Another room needs them measured again
    (docs/camera_setup_steps.html, steps 3-4), and passed on the command line
    until they replace these. To hand the camera back to its own automatics:
 
@@ -290,7 +292,7 @@ def generate_launch_description() -> LaunchDescription:
                         'the lane lines with whatever is in frame; the '
                         'simulator has no such thing. Off uses colour_gains.'),
         DeclareLaunchArgument(
-            'colour_gains', default_value='[1.57, 1.51]',
+            'colour_gains', default_value='[1.63, 1.25]',
             description='"[red, blue]" ColourGains, used while awb is false. '
                         'Empty leaves them alone.'),
         DeclareLaunchArgument(
@@ -299,11 +301,11 @@ def generate_launch_description() -> LaunchDescription:
                         'which is what measuring focus wants - sharpening '
                         'inflates any sharpness metric.'),
         DeclareLaunchArgument(
-            'exposure_us', default_value='30000',
+            'exposure_us', default_value='8333',
             description='Microseconds. 0 leaves it alone. Only meaningful '
                         'with ae:=false, and only once measured.'),
         DeclareLaunchArgument(
-            'gain', default_value='9.0',
+            'gain', default_value='3.0',
             description='Analogue gain. 0 leaves it alone.'),
         DeclareLaunchArgument(
             'use_image_view', default_value='false',
