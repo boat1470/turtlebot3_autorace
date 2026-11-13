@@ -11,7 +11,7 @@
     # min_lane_hz of /detect/lane_state over the last lane_hz_hold_s, then
     # off; past give_up_s it goes anyway. min_lane_hz 0 turns it off.
     start:
-      min_lane_hz: 25.0
+      min_lane_hz: 0.0   # TEMP 2026-11-13 venue: no warm-up - 25.0 again for the run
       # 3 s with no gap over 100 ms, 2026-11-01: 2 s at 25 Hz still let the
       # robot off with gaps of 120-290 ms to come in the first 3 s of driving
       # (runs 1448, 1451, 1456), each one a lurch in the steering.
@@ -85,8 +85,17 @@
       # (1023_2324) or the lowered left arm read in its place (1023_2258).
       left_only:
         enabled: true
-        confirm_votes: 3
-        right_at_deg: 155.0
+        confirm_votes: 2        # 2026-11-13 venue (was 3): the left arrow is in view for ~0.5 s before right_at
+        right_at_deg: 162.0     # 2026-11-13 venue: right arcs decided at 160-164 all made the lane; 168 (1113_1445) and 170 (1113_1308) ran off
+        # ARX 2026-11-13: no left arrow by look_at_deg - stand still look_s and
+        # keep reading (no blur, the board mid-frame), then right. look_s 0 = off,
+        # and right_at_deg above decides on the move.
+        look_at_deg: 155.0
+        look_s: 1.0
+      # ARX 2026-11-13: max_vel slow_vel on the bend before the arrow board,
+      # facing within 180 - slow_from_deg of +180 (110 = 110 to 250 deg).
+      slow_vel: 0.10
+      slow_from_deg: 110.0
 
       # Distance from the start line to the intersection sign is under two
       # metres, which at 0.05 m/s is about 40 s of driving. This is measured
@@ -145,6 +154,13 @@
         # on 2026-10-13 - inside the 42 mm margin, lane following pulled it
         # back in 2 s. 0.7 is R 0.20, 80 degrees in 2 s, the rest to the lane.
         rate: 0.7            # rad/s, + is left
+        # ARX 2026-11-13: a left arrow read at or past late_from_deg (the stop
+        # to look) starts round the bend - the tight arc there instead. 1113_1519
+        # read it at +137 and 0.12/0.9 overturned; 1113_1259 at +158 and
+        # 0.14/0.7 ran into the island.
+        late_from_deg: 148.0
+        late_speed: 0.12
+        late_rate: 0.0          # off 2026-11-13 (was 0.9): the normal arc whenever the arrow is read
         # 2.5 on 2026-10-14 (was 2.0): run 1014_2239 timed out at 2.0 with
         # lane_state 0, stood 0.4 s, and had both lines at 2.45 s.
         timeout_s: 2.5
@@ -160,7 +176,7 @@
         # following instead turned 5B at R 0.33 - only 55 degrees before
         # the far row saw 6A and pulled left - cutting inside 5B. 0.55 is
         # R 0.25, the course's own radius; 2.5 s is 79 degrees.
-        rate: 0.55           # rad/s, magnitude - R 0.25
+        rate: 0.55           # rad/s, magnitude - R 0.25 (0.70 at right_at 168 overturned to +68 in 1113_1445)
         timeout_s: 2.5
         # First beat: the right arrow is confirmed while still in the left
         # curve before the junction (2A). Carry on round, on this arc, to
@@ -606,7 +622,7 @@
             # the boards either way.
             speed: 0.15
             arc1_radius_m: 0.28
-            arc1_end_deg: 30.0
+            arc1_end_deg: 40.0   # 2026-11-13 venue (was 30)
             arc2_radius_m: 0.20
             wheel_max: 0.21
             half_track: 0.08
@@ -1322,7 +1338,7 @@
         # back to 3.14 the same day: RPP swung +-25 deg round it for 6 s in
         # 1106_0253. tunnel_exit does the turn. goal_yaw_deg below only
         # matters again if the tolerance is tightened.
-        goal_x: 1.85
+        goal_x: 1.88    # 2026-11-13 venue: 1.84 hit the left post, 1.91-1.92 ran close to the right wall; map door x 1.70-1.975
         # 2026-11-06 (user: stop nearer the exit). Nav2 counts as arrived
         # xy_goal_tolerance (0.10) short of it: y 1.33-1.36 for 1.45 in
         # 1106_0115, 0236, 0238. 1.50 with a tolerance of 0.05 stopped at
@@ -1332,7 +1348,7 @@
         # 1.55 failed: in 1106_0311 Smac found no path to it 48 times (the
         # scan paints the posts into it), 99.6 s and 60 goals in the
         # tunnel. 1.50 planned every time in 0253 / 0300: stops about 1.40.
-        goal_y: 1.50
+        goal_y: 1.85    # 2026-11-13 venue, past the door (two-step exit: 1.55; practice course 1.50)
         # 90 on 2026-11-04 (was 0, never enforced - nav2.yaml's
         # yaw_goal_tolerance was 3.14): the way out of the tunnel runs up the
         # map, and 1104_0543 stopped at 77 deg, still turning.
@@ -1391,7 +1407,7 @@
       # more than the robot's 0.07 m half length. straight_m caps it if TF
       # is gone, max_s if it is held up. Then follow_lane_after above.
       exit:
-        enabled: true
+        enabled: false   # 2026-11-13 venue: Nav2 drives all the way out (was true - two-step exit)
         heading_deg: 90.0
         end_y: 1.85
         straight_m: 0.70    # 0.70 on 2026-11-05 (was 0.60): the way onto the centre line is longer
@@ -1407,14 +1423,14 @@
         # lookahead 0.15 / kp 2 / spin 25 swung a corner 4.7 cm into a post,
         # 0.06 / 3 / 15 0.6 cm - the map's doorway leaves the robot 1.1 cm a
         # side even dead centre, so nothing comes out clear on paper.
-        door_x: 1.85
+        door_x: 1.88    # 2026-11-13 venue: 1.84 hit the left post, 1.91-1.92 ran close to the right wall; map door x 1.70-1.975
         # 2026-11-06: within on_line_m of x = door_x, or past y door_y (the
         # doorway's mouth), aim far_lookahead_m ahead instead of lookahead_m
         # - the short aim is for getting onto the line clear of the posts,
         # but on it a 1 cm wobble in AMCL's x swung it ~10 deg and the robot
         # weaved 81-95 deg through the door (1106_0331).
         on_line_m: 0.01     # 0.02 / 0.20 simulated: weave 79-94 deg but up to 1.5 cm off the line in the doorway; 0.01 / 0.15: 0.9 cm (old 0.6)
-        door_y: 1.55
+        door_y: 1.60    # 2026-11-13 venue map: board end y 1.60-1.66 (practice course 1.55)
         far_lookahead_m: 0.15
         lookahead_m: 0.06
         kp: 3.0
@@ -1575,5 +1591,5 @@
     # parking). 0 = the same as everywhere. Lower this, not max_vel, if a
     # board passes before detect_sign gets 5 of 7 reports to agree.
     speed:
-      sign_hunt: 0.0
+      sign_hunt: 0.0    # 0.10 tried 2026-11-13: 18 s slower to the junction (1113_1308)
       max: 0.21           # 0.22 is refused by the OpenCR - see control.wheel_max

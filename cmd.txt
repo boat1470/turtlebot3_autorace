@@ -157,7 +157,8 @@ ros2 launch arx_mission detect_level.launch.py always_on:=true
 
 mission 6
 
-ros2 launch turtlebot3_cartographer cartographer.launch.py use_sim_time:=False
+ros2 launch turtlebot3_cartographer cartographer.launch.py use_sim_time:=False resolution:=0.025
+
 ros2 run turtlebot3_teleop teleop_keyboard      # ขับช้า ๆ ผ่านอุโมงค์ไป-กลับ 1–2 รอบ
 ros2 run nav2_map_server map_saver_cli -f ~/turtlebot3_ws/src/turtlebot3_autorace/arx_mission/map/tunnel
 
@@ -203,3 +204,12 @@ cd ~/turtlebot3_ws && colcon build --packages-select turtlebot3_bringup
 เช็ค
 
 grep -A2 "wheels:" ~/turtlebot3_ws/install/turtlebot3_bringup/share/turtlebot3_bringup/param/burger.yaml
+
+
+
+
+
+nmcli -f SSID,CHAN,SIGNAL dev wifi list --rescan yes
+
+
+python3 calibrate_ui/wifi_channels.py

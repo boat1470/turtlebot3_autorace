@@ -295,6 +295,15 @@ class MissionControl(Node):
         self.declare_parameter('intersection.left_only.enabled', False)
         self.declare_parameter('intersection.left_only.confirm_votes', 3)
         self.declare_parameter('intersection.left_only.right_at_deg', 155.0)
+        # ARX 2026-11-13: slow_vel on /control/max_vel while drive_to_sign faces
+        # within 180 - slow_from_deg of +180 - the last bend before the arrow,
+        # not the whole way there. 0 leaves the speed alone.
+        self.declare_parameter('intersection.slow_vel', 0.0)
+        # ARX 2026-11-13: left_only - with no left arrow by look_at_deg, stand
+        # still look_s and keep reading, then right. look_s 0 is off.
+        self.declare_parameter('intersection.left_only.look_at_deg', 155.0)
+        self.declare_parameter('intersection.left_only.look_s', 0.0)
+        self.declare_parameter('intersection.slow_from_deg', 110.0)
         # Measured from the moment the robot is released, not from the sign
         # coming into view, so it has to cover the whole approach.
         self.declare_parameter('intersection.give_up_s', 40.0)
@@ -364,6 +373,12 @@ class MissionControl(Node):
         self.declare_parameter('intersection.left_arc.enabled', False)
         self.declare_parameter('intersection.left_arc.speed', 0.10)      # m/s
         self.declare_parameter('intersection.left_arc.rate', 0.6)        # rad/s, + is left
+        # ARX 2026-11-13: a left arrow read at or past late_from_deg (on the
+        # stop to look, say) starts the arc further round the bend - late_speed
+        # / late_rate, a tighter one, there. late_rate 0 is off.
+        self.declare_parameter('intersection.left_arc.late_from_deg', 148.0)
+        self.declare_parameter('intersection.left_arc.late_speed', 0.12)
+        self.declare_parameter('intersection.left_arc.late_rate', 0.0)
         self.declare_parameter('intersection.left_arc.timeout_s', 2.0)
         self.declare_parameter('intersection.left_arc.both_ticks', 3)
         self.declare_parameter('intersection.left_arc.min_s', 0.5)
@@ -2047,8 +2062,20 @@ class MissionControl(Node):
         # anything the light itself can cost.
         self.set_driving(True)
         self.sign_hunt_speed()
+        # ARX 2026-11-13: slower on the bend where the arrow comes into view -
+        # more frames of it, less blur (1113_1308 read it from +140 at 0.10).
+        slow = self.get_parameter('intersection.slow_vel').value
+        if (slow > 0 and self.yaw is not None and abs(self.heading_off(180.0, self.yaw))
+                <= 180.0 - self.get_parameter('intersection.slow_from_deg').value):
+            self.max_vel_want = slow
         self.set_follow_side(FOLLOW_AUTO) #kljvsldak
-        self.set_avoid(False)
+        # ARX 2026-11-13: standing still to read the arrow (left_only.look_s).
+        look_since = getattr(self, 'look_since', None)
+        if (look_since is not None
+                and now - look_since < self.get_parameter('intersection.left_only.look_s').value):
+            self.set_avoid(True, angular=0.0, linear=0.0)
+        else:
+            self.set_avoid(False)
 
         if not self.get_parameter('intersection.enabled').value:
             self.set_armed(MISSION_NONE)
@@ -2063,12 +2090,34 @@ class MissionControl(Node):
             lefts = self.fresh_votes().count(SIGN_LEFT)
             right_at = self.get_parameter('intersection.left_only.right_at_deg').value
             winner = None
+            look_at = self.get_parameter('intersection.left_only.look_at_deg').value
+            look_s = self.get_parameter('intersection.left_only.look_s').value
             if lefts >= self.get_parameter('intersection.left_only.confirm_votes').value:
                 winner, votes = SIGN_LEFT, lefts
+            elif (look_s > 0 and self.heading_ok('intersection')
+                    and self.edge_reached(look_at, 1)):
+                # ARX 2026-11-13: no left arrow yet by look_at - stand still for
+                # look_s so the board is read without blur, then take it as right.
+                if look_since is None:
+                    self.look_since = now
+                    self.set_avoid(True, angular=0.0, linear=0.0)
+                    self.get_logger().info(
+                        f'no left arrow by {self.yaw:+.1f} deg ({lefts} left reports) - '
+                        f'stopping {look_s:.1f} s to read the board')
+                elif now - look_since >= look_s:
+                    winner = SIGN_RIGHT
+                    how = (f'no left arrow after looking {look_s:.1f} s at '
+                           f'{self.yaw:+.1f} deg ({lefts} left reports) - taking it as right')
             elif self.heading_ok('intersection') and self.edge_reached(right_at, 1):
                 winner = SIGN_RIGHT
                 how = (f'no left arrow by {self.yaw:+.1f} deg (right_at {right_at:+.0f}, '
                        f'{lefts} left reports) - taking it as right')
+        # # TEMP force left - ลบบล็อกนี้ทิ้งเพื่อกลับไปอ่านป้าย
+        # winner = None
+        # if self.edge_reached(136.0, 1):
+        #     winner = SIGN_LEFT
+        #     how = f'TEMP forced left at {self.yaw:+.1f} deg'
+        # # TEMP force left - จบ
         if winner is not None:
             self.decision = winner
             name = SIGN_NAMES[winner]
@@ -2082,7 +2131,13 @@ class MissionControl(Node):
             elif (SIDE_FOR_SIGN.get(winner) == FOLLOW_YELLOW and
                     self.get_parameter('intersection.left_arc.enabled').value):
                 self.arc_side, self.arc_both = 'left', 0
-                self.go(STAGE_ARC, f'sign {name} - holding the left arc')
+                # ARX 2026-11-13: see intersection.left_arc.late_from_deg.
+                self.arc_late = (
+                    self.get_parameter('intersection.left_arc.late_rate').value > 0
+                    and self.edge_reached(
+                        self.get_parameter('intersection.left_arc.late_from_deg').value, 1))
+                self.go(STAGE_ARC, f'sign {name} - holding the left arc'
+                                   + (' (late: the tight one)' if self.arc_late else ''))
             elif (SIDE_FOR_SIGN.get(winner) == FOLLOW_WHITE and
                     self.get_parameter('intersection.right_arc.enabled').value):
                 self.arc_side, self.arc_both = 'right', 0
@@ -2360,9 +2415,10 @@ class MissionControl(Node):
                                linear=self.get_parameter(p + 'straight_speed').value)
                 return
 
-        rate = abs(self.get_parameter(p + 'rate').value)
+        late = self.arc_side == 'left' and getattr(self, 'arc_late', False)
+        rate = abs(self.get_parameter(p + ('late_rate' if late else 'rate')).value)
         self.set_avoid(True, angular=rate if self.arc_side == 'left' else -rate,
-                       linear=self.get_parameter(p + 'speed').value)
+                       linear=self.get_parameter(p + ('late_speed' if late else 'speed')).value)
 
         # Timed from the arc's own start, not the align beat's.
         start = self.arc_phase_since if self.arc_side == 'right' and self.arc_phase_since else self.stage_since
