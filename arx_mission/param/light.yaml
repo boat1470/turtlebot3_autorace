@@ -41,25 +41,25 @@
     #     ranges OR'd, the way detect_level.py:231-239 already does.
     red:
       hue_l: 0
-      hue_h: 10
-      saturation_l: 147
-      saturation_h: 242
-      lightness_l: 25
+      hue_h: 21
+      saturation_l: 137
+      saturation_h: 252
+      lightness_l: 206
       lightness_h: 255
     yellow:
-      hue_l: 19
-      hue_h: 41
-      saturation_l: 192
-      saturation_h: 255
-      lightness_l: 73
-      lightness_h: 228
+      hue_l: 16
+      hue_h: 66
+      saturation_l: 30
+      saturation_h: 135
+      lightness_l: 199
+      lightness_h: 255
     green:
-      hue_l: 25
-      hue_h: 67
-      saturation_l: 77
-      saturation_h: 198
-      lightness_l: 72
-      lightness_h: 106
+      hue_l: 71
+      hue_h: 98
+      saturation_l: 109
+      saturation_h: 255
+      lightness_l: 90
+      lightness_h: 255
 
     # The box a blob has to land in to count, in pixels of the 320x240 input.
     # These four were four expressions inside find_circle_of_traffic_light -
@@ -70,11 +70,11 @@
     # with the colour right and the position wrong reports nothing at all, and
     # every image downstream looks like a colour problem. Adjustable live from
     # rqt_reconfigure, and drawn on all four debug images.
-    roi:
-      x_min: 246
-      x_max: 320
-      y_min: 17
-      y_max: 116
+    roi:                 # 2026-11-13 venue start line (was 246-320 / 17-116)
+      x_min: 175
+      x_max: 222
+      y_min: 76
+      y_max: 133
 
     # 0 = look at every frame. The original dropped two frames in three,
     # which turns a 10 fps camera into 3.3 fps and makes each frame of
