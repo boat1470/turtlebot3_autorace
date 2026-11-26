@@ -11,7 +11,7 @@
     # min_lane_hz of /detect/lane_state over the last lane_hz_hold_s, then
     # off; past give_up_s it goes anyway. min_lane_hz 0 turns it off.
     start:
-      min_lane_hz: 0.0   # TEMP 2026-11-13 venue: no warm-up - 25.0 again for the run
+      min_lane_hz: 15.0   # TEMP 2026-11-13 venue: no warm-up - 25.0 again for the run MIN HZ
       # 3 s with no gap over 100 ms, 2026-11-01: 2 s at 25 Hz still let the
       # robot off with gaps of 120-290 ms to come in the first 3 s of driving
       # (runs 1448, 1451, 1456), each one a lurch in the steering.
@@ -27,7 +27,7 @@
       give_up_s: 30.0
 
     light:
-      enabled: true #เริ่มโดยการรอไฟแดงไหม  - true 2026-11-03: the competition starts on the light
+      enabled: true #เริ่มโดยการรอไฟแดงไหม  - true 2026-11-03: the competition starts on the light ไม่รอไฟเขียว
       # Frames of green, not ticks. Three frames at 10 fps is 0.3 s.
       confirm_frames: 3
       # Act on the change to green, not on a green that was already burning
@@ -43,7 +43,7 @@
       # Missing this mission costs 20 points; never starting costs the run.
       # Counted from detect_lane being steady (the start.* warm-up above),
       # not from the launch - 2026-11-04.
-      give_up_s: 25.0
+      give_up_s: 40.0
 
     intersection:
       enabled: true
@@ -1168,7 +1168,7 @@
       # level_source is ever the camera again, which goes blind under 0.20.
       # The ultrasonic's stop. The camera has its own, camera.stop_m above.
       # 0.18 on 2026-11-05 (was 0.10), for level_source both / ultrasonic.
-      stop_m: 0.18
+      stop_m: 0.23     # 0.23 on 2026-11-14 venue (was 0.18): stopped at 0.13 in 1114_0758
       # ...for this many ticks in a row (ultrasonic and both; the camera
       # stops on one). 3 on 2026-10-24: run 1024_2321 stopped on a single
       # stray 0.08 with the bar still ~0.30 m away.
@@ -1315,7 +1315,7 @@
         # cartographer started there makes it the map's origin, start_x/y/yaw
         # 0, 0, 0 below. True again the same day on the new map
         # (tunnel_gimp.pgm); goal_x/y are still the old map's, to re-measure.
-        enabled: true
+        enabled: true     # ไม่เปิด nav2
         # Where the front is on the tunnel map, and which way the robot faces
         # there - map frame. Read off RViz 2026-10-17.
         start_x: 0.0

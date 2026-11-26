@@ -1,0 +1,19 @@
+WiFi: python3 calibrate_ui/wifi_channels.py --channels 36 40 44 48 แล้วตั้ง router ตามผล ห้ามใช้ 149 และห้ามตั้งเป็น Auto
+
+
+1.
+
+pi
+
+ros2 launch arx_camera_bringup camera.launch.py ae:=false exposure_us:=30000 gain:=9.0 awb:=false sharpness:=0.0   # บน Pi (ค่าที่ใช้อยู่)
+
+pc
+
+python3 calibrate_ui/roi_probe.py                                                                             # บนเครื่องนี้
+
+แก้ใน
+pi
+~/arx_mission_pi/src/arx_camera_bringup/launch/camera.launch.py
+
+pc
+arx_mission/file_in_pi/arx_camera_bringup/launch/camera.launch.py

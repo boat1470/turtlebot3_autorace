@@ -1,0 +1,62 @@
+ros2 launch arx_mission full.launch.py sim:=false start:=mission5_18b level_source:=both
+
+
+mission 5
+
+pc
+
+ros2 topic echo /detect/level_range
+
+pi
+ros2 launch arx_ultrasonic_bringup ultrasonic.launch.py always_on:=true
+
+python3 ~/detect_level_ultrasonic.py --ros-args -p level.always_on:=true
+
+
+
+ros2 launch arx_mission detect_level.launch.py always_on:=true
+
+
+
+
+
+
+
+ดูสีแดง
+
+
+ros2 launch turtlebot3_autorace_camera intrinsic_camera_calibration.launch.py
+ros2 launch turtlebot3_autorace_camera extrinsic_camera_calibration.launch.py
+
+
+
+
+ros2 launch arx_mission detect_level.launch.py always_on:=true
+ros2 run rqt_reconfigure rqt_reconfigure          # node detect_level
+ros2 run rqt_image_view rqt_image_view            # /detect/image_level_mask/compressed
+python3 calibrate_ui/roi_probe.py /camera/image_compensated
+
+
+
+1. ดูว่าตัวตรวจอ่านไม้กั้นได้ไหม
+ดูข้อความในภาพ /detect/image_level/compressed และค่า ros2 topic echo /detect/level_bar:
+
+ข้อความในภาพ	แปลว่า	แก้
+slope ... <= up_slope + level_bar: 2	✅ เห็นไม้ลง	ไปข้อ 3
+N blobs < min_blobs 3	ก้อนแดงน้อยไป (แถบเล็กหรือขาด)	ลด min_area
+N in one row < min_blobs 3	แถบแดงไม่อยู่แถวเดียวกัน	เพิ่ม row_band_px เล็กน้อย
+not in a line / uneven gaps	มีจุดแดงอื่นปนในแถวเดียวกัน	ตั้ง ROI (ข้อ 2) หรือลด row_band_px
+
+
+
+
+
+
+
+
+
+
+
+ros2 launch arx_mission full.launch.py sim:=false start:=mission5_18b level_source:=both
+
+ros2 launch arx_mission full.launch.py sim:=false start:=mission5_18b level_source:=ultrasonic

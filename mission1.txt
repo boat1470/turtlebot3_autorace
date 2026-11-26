@@ -1,0 +1,20 @@
+misison 1
+
+
+ros2 run arx_mission detect_traffic_light --ros-args \
+  --params-file ~/turtlebot3_ws/install/arx_mission/share/arx_mission/param/light.yaml \
+  -p always_on:=true \
+  -p is_calibration_mode:=true \
+  -p use_sim_time:=false \
+  -r /detect/image_input:=/camera/image_compensated                 
+  
+rqt โชว์ จอ debug
+
+ดูกรอบที่ /detec/image_output/compress
+/detec/image_output_sub1/compress
+/detec/image_output_sub2/compress
+/detec/image_output_sub3/compress
+
+ros2 run rqt_reconfigure rqt_reconfigure  ส่งตั้งจริง
+
+python3 calibrate_ui/roi_probe.py /camera/image_compensated   ใช้ดูคร่าวๆ 

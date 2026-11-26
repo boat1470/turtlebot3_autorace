@@ -1,0 +1,31 @@
+/home/iotcentral/turtlebot3_ws/src/turtlebot3/turtlebot3_bringup/param/burger.yaml
+
+20.24 สถิติดีสุดแต่ยังแก้ได้อีก
+
+1.      wheels:
+        separation: 0.160
+        radius: 0.042
+
+2. เพิ่มอุ่นเครื่อง /detect/lane ต้อง latency < 70 นาน 3 วิ ติด
+
+
+3.เจอเลนสีขาวเปลี่ยน ต้องดูการจูนดีๆ
+
+4.ที่ 5B
+align_tolerance_deg ให้เหมาะสมกับโค้ง
+end_heading_deg
+
+5.เปลี่ยนมุมกล้องทำ 7A พัง logic white lost พังเลยเพราะเหลืองหายก่อน
+ปรับ white_lost_arc
+   radius_m
+
+ุ6.การหมุนที่สิ่งกีดขวาง
+ปรับให้หมุน
+construction.avoid.edge.in_place_stop_early_deg: 8 → 16
+
+7.หมุนเข้าช่องจอด
+turn_rate
+face_right_deg
+face_left_deg
+
+8.kd ช่อง 18b กระตุก  0.003 เป็น 0.0023 
